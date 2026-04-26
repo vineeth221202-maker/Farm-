@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>FarmMarket</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════
+   TOKENS & RESET
+══════════════════════════════════ */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+:root{
+  --green:#16a34a;--green-l:#4ade80;--green-d:#052e16;--green-mid:#14532d;
+  --amber:#d97706;--amber-l:#fbbf24;--amber-d:#451a03;
+  --red:#dc2626;--red-l:#f87171;
+  --indigo:#4f46e5;
+  --bg:#f8fafc;--surface:#fff;
+  --text:#0f172a;--muted:#64748b;--border:#e2e8f0;
+  --shadow:rgba(15,23,42,0.08);
+  --r:14px;--r-lg:20px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --nav-h:68px;
+}
+html{height:100%;overflow:hidden;}
+body{
+  font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);
+  height:100%;overflow:hidden;position:fixed;width:100%;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ══════════════════════════════════
+   SCREEN SYSTEM
+══════════════════════════════════ */
+#app{height:100%;display:flex;flex-direction:column;position:relative;}
+.screen{
+  position:absolute;inset:0;background:var(--bg);
+  display:flex;flex-direction:column;
+  opacity:0;pointer-events:none;transform:translateX(24px);
+  transition:opacity 0.28s ease,transform 0.28s cubic-bezier(0.22,1,0.36,1);
+  will-change:transform,opacity;
+}
+.screen.active{opacity:1;pointer-events:all;transform:translateX(0);}
+.screen.slide-back{transform:translateX(-24px);}
+
+/* ══════════════════════════════════
+   SCROLLABLE CONTENT AREA
+══════════════════════════════════ */
+.scroll-area{
+  flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+}
+.scroll-area.with-nav{padding-bottom:calc(var(--nav-h) + var(--safe-bottom));}
+
+/* ══════════════════════════════════
+   STATUS BAR SPACER
+══════════════════════════════════ */
+.status-space{height:env(safe-area-inset-top,12px);min-height:12px;}
+
+/* ══════════════════════════════════
+   LANDING
+══════════════════════════════════ */
+#s-landing{
+  background:linear-gradient(170deg,#061a08 0%,#0d2b10 45%,#163d1a 100%);
+  overflow:hidden;
+}
+.land-grid{
+  position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(74,222,128,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(74,222,128,0.04) 1px,transparent 1px);
+  background-size:48px 48px;
+}
+.land-orb{position:absolute;border-radius:50%;filter:blur(70px);pointer-events:none;}
+.lo1{width:400px;height:400px;background:rgba(34,197,94,0.14);top:-150px;left:-100px;animation:orbDrift 14s ease-in-out infinite;}
+.lo2{width:280px;height:280px;background:rgba(251,191,36,0.1);bottom:-80px;right:-60px;animation:orbDrift 10s ease-in-out infinite reverse;}
+@keyframes orbDrift{0%,100%{transform:translate(0,0);}50%{transform:translate(30px,-20px);}}
+.fvegs{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+.fv{position:absolute;opacity:0;animation:floatUp linear infinite;}
+@keyframes floatUp{0%{transform:translateY(105vh) rotate(0deg);opacity:0;}10%{opacity:0.06;}90%{opacity:0.06;}100%{transform:translateY(-8vh) rotate(380deg);opacity:0;}}
+
+.land-scroll{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;padding:0 24px 40px;}
+.land-logo-row{display:flex;align-items:center;gap:10px;margin-bottom:48px;}
+.land-brand{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--green-l);}
+.land-tag{font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:rgba(74,222,128,0.5);border:1px solid rgba(74,222,128,0.15);padding:4px 11px;border-radius:100px;}
+
+.land-eyebrow{
+  display:flex;align-items:center;gap:10px;font-size:10px;letter-spacing:0.26em;text-transform:uppercase;
+  color:var(--green-l);font-weight:700;margin-bottom:18px;
+}
+.land-eyebrow::before,.land-eyebrow::after{content:'';width:24px;height:1px;background:var(--green-l);opacity:0.4;}
+.land-h1{
+  font-family:'Syne',sans-serif;font-size:clamp(52px,14vw,72px);font-weight:800;
+  line-height:0.88;text-align:center;color:#fff;margin-bottom:16px;
+}
+.land-h1 em{color:var(--green-l);font-style:normal;}
+.land-sub{font-size:15px;font-weight:300;color:rgba(255,255,255,0.5);text-align:center;max-width:280px;line-height:1.7;margin-bottom:40px;}
+
+.role-cards{display:flex;flex-direction:column;gap:14px;width:100%;}
+.rc{
+  width:100%;padding:22px 20px;border-radius:18px;cursor:pointer;
+  background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);
+  backdrop-filter:blur(16px);transition:all 0.28s cubic-bezier(0.34,1.2,0.64,1);
+  display:flex;align-items:center;gap:16px;
+  position:relative;overflow:hidden;
+  -webkit-user-select:none;user-select:none;
+}
+.rc::before{content:'';position:absolute;inset:0;opacity:0;transition:opacity 0.25s;}
+.rc.user::before{background:linear-gradient(135deg,rgba(74,222,128,0.15),transparent);}
+.rc.farmer::before{background:linear-gradient(135deg,rgba(251,191,36,0.15),transparent);}
+.rc.admin::before{background:linear-gradient(135deg,rgba(248,113,113,0.15),transparent);}
+.rc:active{transform:scale(0.97);}
+.rc:active::before{opacity:1;}
+.rc-icon-wrap{
+  width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+  font-size:26px;flex-shrink:0;
+}
+.rc.user .rc-icon-wrap{background:rgba(74,222,128,0.12);}
+.rc.farmer .rc-icon-wrap{background:rgba(251,191,36,0.12);}
+.rc.admin .rc-icon-wrap{background:rgba(248,113,113,0.12);}
+.rc-text{flex:1;}
+.rc-title{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;color:#fff;margin-bottom:3px;}
+.rc-desc{font-size:12px;color:rgba(255,255,255,0.45);line-height:1.4;}
+.rc-arrow{font-size:18px;color:rgba(255,255,255,0.2);}
+
+.land-stats{
+  display:flex;justify-content:space-around;width:100%;
+  margin-top:36px;padding-top:28px;border-top:1px solid rgba(255,255,255,0.07);
+}
+.ls{text-align:center;}
+.ls-n{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--green-l);}
+.ls-l{font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.3);}
+
+/* ══════════════════════════════════
+   AUTH SCREENS
+══════════════════════════════════ */
+.auth-header{
+  padding:16px 20px 20px;display:flex;flex-direction:column;
+}
+.auth-header.user-h{background:linear-gradient(160deg,var(--green-d),var(--green-mid));}
+.auth-header.farmer-h{background:linear-gradient(160deg,var(--amber-d),#78350f);}
+.auth-header.admin-h{background:linear-gradient(160deg,#0f172a,#1e293b);}
+
+.auth-back{
+  display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;
+  color:rgba(255,255,255,0.55);background:none;border:none;cursor:pointer;
+  font-family:inherit;padding:0;margin-bottom:20px;
+}
+.auth-header-body{padding:0 4px;}
+.auth-eyebrow{font-size:10px;letter-spacing:0.22em;text-transform:uppercase;font-weight:700;margin-bottom:10px;}
+.user-h .auth-eyebrow{color:var(--green-l);}
+.farmer-h .auth-eyebrow{color:var(--amber-l);}
+.admin-h .auth-eyebrow{color:#a5b4fc;}
+.auth-title{font-family:'Syne',sans-serif;font-size:30px;font-weight:800;color:#fff;margin-bottom:6px;}
+.auth-sub{font-size:13px;color:rgba(255,255,255,0.45);line-height:1.6;}
+.auth-demo{
+  margin-top:14px;border-radius:11px;padding:12px 14px;
+  display:flex;align-items:center;gap:14px;
+}
+.user-h .auth-demo{background:rgba(74,222,128,0.1);border:1px solid rgba(74,222,128,0.2);}
+.farmer-h .auth-demo{background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.2);}
+.admin-h .auth-demo{background:rgba(165,180,252,0.1);border:1px solid rgba(165,180,252,0.2);}
+.auth-demo-label{font-size:9px;letter-spacing:0.18em;text-transform:uppercase;font-weight:700;margin-bottom:6px;}
+.user-h .auth-demo-label{color:var(--green-l);}
+.farmer-h .auth-demo-label{color:var(--amber-l);}
+.admin-h .auth-demo-label{color:#a5b4fc;}
+.auth-demo-creds{display:flex;gap:20px;}
+.auth-demo-item{font-size:12px;color:rgba(255,255,255,0.55);}
+.auth-demo-item strong{display:block;font-size:13px;color:#fff;}
+.auth-demo-fill{
+  margin-left:auto;padding:8px 14px;border-radius:9px;font-size:11px;font-weight:700;
+  border:none;cursor:pointer;font-family:inherit;letter-spacing:0.04em;
+}
+.user-h .auth-demo-fill{background:rgba(74,222,128,0.2);color:var(--green-l);}
+.farmer-h .auth-demo-fill{background:rgba(251,191,36,0.2);color:var(--amber-l);}
+.admin-h .auth-demo-fill{background:rgba(165,180,252,0.2);color:#a5b4fc;}
+
+.auth-body{flex:1;padding:24px 20px;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.tab-row{display:flex;border-radius:11px;padding:4px;margin-bottom:22px;border:1px solid var(--border);background:var(--bg);}
+.t-btn{flex:1;padding:10px;border:none;background:none;border-radius:8px;font-family:inherit;font-size:14px;font-weight:500;color:var(--muted);cursor:pointer;transition:all 0.18s;}
+.t-btn.on{background:#fff;color:var(--text);font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,0.08);}
+
+.field{margin-bottom:15px;position:relative;}
+.field label{display:block;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+.field input{
+  width:100%;padding:14px 14px 14px 44px;border:1.5px solid #e2e8f0;border-radius:12px;
+  font-family:inherit;font-size:16px;background:#fff;color:var(--text);outline:none;
+  transition:border-color 0.2s,box-shadow 0.2s;
+  -webkit-appearance:none;appearance:none;
+}
+.fi{position:absolute;left:14px;bottom:14px;font-size:16px;pointer-events:none;}
+.user-field input:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(22,163,74,0.1);}
+.farmer-field input:focus{border-color:var(--amber);box-shadow:0 0 0 3px rgba(217,119,6,0.1);}
+.admin-field input:focus{border-color:var(--indigo);box-shadow:0 0 0 3px rgba(99,102,241,0.1);}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+.btn-submit{
+  width:100%;padding:15px;border:none;border-radius:13px;font-family:inherit;
+  font-size:15px;font-weight:700;cursor:pointer;transition:all 0.2s;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  -webkit-appearance:none;
+}
+.btn-green{background:linear-gradient(135deg,var(--green),#15803d);color:#fff;box-shadow:0 4px 16px rgba(22,163,74,0.35);}
+.btn-green:active{transform:scale(0.97);}
+.btn-amber{background:linear-gradient(135deg,var(--amber),#b45309);color:#fff;box-shadow:0 4px 16px rgba(217,119,6,0.35);}
+.btn-amber:active{transform:scale(0.97);}
+.btn-red{background:linear-gradient(135deg,var(--red),#9b1c1c);color:#fff;box-shadow:0 4px 16px rgba(220,38,38,0.35);}
+.btn-red:active{transform:scale(0.97);}
+.btn-indigo{background:linear-gradient(135deg,var(--indigo),#7c3aed);color:#fff;box-shadow:0 4px 16px rgba(99,102,241,0.3);}
+.btn-indigo:active{transform:scale(0.97);}
+
+.msg{padding:11px 14px;border-radius:10px;font-size:14px;margin-bottom:14px;display:none;font-weight:500;line-height:1.4;}
+.msg.err{background:#fef2f2;border:1px solid #fecaca;color:var(--red);display:block;}
+.msg.ok{background:#f0fdf4;border:1px solid #bbf7d0;color:var(--green);display:block;}
+.note-box{font-size:12px;color:var(--muted);background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:10px 14px;margin-top:12px;line-height:1.6;}
+
+/* ══════════════════════════════════
+   TOP BAR (dashboard)
+══════════════════════════════════ */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 20px;border-bottom:1px solid var(--border);
+  flex-shrink:0;backdrop-filter:blur(12px);
+  padding-top:calc(12px + env(safe-area-inset-top,0px));
+}
+.user-topbar{background:rgba(240,253,244,0.97);}
+.farmer-topbar{background:rgba(255,251,235,0.97);}
+.admin-topbar{background:rgba(15,23,42,0.97);}
+.tb-brand{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;}
+.user-topbar .tb-brand{color:var(--green);}
+.farmer-topbar .tb-brand{color:var(--amber);}
+.admin-topbar .tb-brand{color:#f87171;}
+.tb-right{display:flex;align-items:center;gap:8px;}
+.user-pill{padding:6px 12px;border-radius:100px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;}
+.up-dot{width:6px;height:6px;border-radius:50%;}
+.user-topbar .user-pill{background:#f0fdf4;border:1px solid #bbf7d0;color:var(--green);}
+.user-topbar .up-dot{background:var(--green);}
+.farmer-topbar .user-pill{background:#fef9c3;border:1px solid #fde68a;color:var(--amber);}
+.farmer-topbar .up-dot{background:var(--amber);}
+.admin-topbar .user-pill{background:rgba(220,38,38,0.1);border:1px solid rgba(248,113,113,0.25);color:#f87171;}
+.admin-topbar .up-dot{background:var(--red);}
+.lout-btn{
+  background:none;border:1px solid var(--border);padding:6px 12px;border-radius:8px;
+  font-family:inherit;font-size:12px;color:var(--muted);cursor:pointer;transition:all 0.2s;
+}
+.admin-topbar .lout-btn{border-color:rgba(255,255,255,0.1);color:rgba(255,255,255,0.4);}
+
+/* ══════════════════════════════════
+   BOTTOM NAV
+══════════════════════════════════ */
+.bottom-nav{
+  display:flex;border-top:1px solid var(--border);flex-shrink:0;
+  padding-bottom:var(--safe-bottom);
+  height:calc(var(--nav-h) + var(--safe-bottom));
+  background:#fff;
+}
+.farmer-topbar ~ .scroll-area ~ .bottom-nav,
+.admin-topbar ~ * .bottom-nav{background:#fffbeb;}
+.bn-item{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:4px;cursor:pointer;border:none;background:none;font-family:inherit;
+  padding:10px 0;transition:all 0.18s;position:relative;
+}
+.bn-item:active{transform:scale(0.92);}
+.bn-icon{font-size:22px;transition:transform 0.18s;}
+.bn-label{font-size:10px;font-weight:600;letter-spacing:0.04em;color:var(--muted);transition:color 0.18s;}
+.bn-item.on .bn-label{color:var(--green);}
+.bn-item.on .bn-icon{transform:scale(1.12);}
+.bn-bdg{
+  position:absolute;top:6px;right:calc(50% - 20px);
+  background:var(--red);color:#fff;font-size:10px;font-weight:700;
+  min-width:18px;height:18px;border-radius:100px;padding:0 4px;
+  display:none;align-items:center;justify-content:center;
+  border:2px solid #fff;
+}
+.bn-bdg.show{display:flex;}
+
+/* amber nav variant */
+.nav-amber .bn-item.on .bn-label{color:var(--amber);}
+/* admin nav */
+.nav-admin{background:var(--slate, #0f172a);border-top-color:#1e293b;}
+.nav-admin .bn-item .bn-label{color:rgba(255,255,255,0.35);}
+.nav-admin .bn-item.on .bn-label{color:#f87171;}
+
+/* ══════════════════════════════════
+   CONTENT SECTIONS
+══════════════════════════════════ */
+.section{display:none;padding:20px;}
+.section.active{display:block;}
+
+/* welcome card */
+.welcome-card{
+  border-radius:18px;padding:20px;margin-bottom:20px;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,var(--green-d),var(--green-mid));
+}
+.wc-farmer{background:linear-gradient(135deg,var(--amber-d),#78350f);}
+.wc-admin{background:linear-gradient(135deg,#0f172a,var(--indigo));}
+.wc-glow{position:absolute;width:200px;height:200px;border-radius:50%;top:-60px;right:-60px;filter:blur(50px);pointer-events:none;}
+.welcome-card .wc-glow{background:rgba(74,222,128,0.2);}
+.wc-farmer .wc-glow{background:rgba(251,191,36,0.2);}
+.wc-admin .wc-glow{background:rgba(99,102,241,0.25);}
+.wc-hello{font-size:12px;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:0.12em;font-weight:600;margin-bottom:6px;}
+.wc-name{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:#fff;margin-bottom:4px;}
+.wc-sub{font-size:13px;color:rgba(255,255,255,0.45);}
+.wc-stat{
+  margin-top:16px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.08);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.wcs-n{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;color:#fff;}
+.wcs-l{font-size:11px;color:rgba(255,255,255,0.45);}
+
+/* filter chips */
+.filter-scroll{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:0 20px 16px;scrollbar-width:none;}
+.filter-scroll::-webkit-scrollbar{display:none;}
+.chip{
+  white-space:nowrap;padding:8px 16px;border-radius:100px;font-size:13px;font-weight:500;
+  border:1.5px solid var(--border);background:#fff;color:var(--muted);cursor:pointer;
+  transition:all 0.17s;flex-shrink:0;
+}
+.chip.on{background:#f0fdf4;border-color:var(--green);color:var(--green);font-weight:600;}
+
+/* sort bar */
+.sort-bar{display:flex;align-items:center;justify-content:space-between;padding:0 20px 14px;}
+.sort-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;}
+.sort-sel{
+  padding:8px 12px;border:1.5px solid var(--border);border-radius:9px;
+  font-family:inherit;font-size:12px;color:var(--text);background:#fff;
+  cursor:pointer;outline:none;-webkit-appearance:none;appearance:none;
+}
+
+/* product grid */
+.prod-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:0 20px 10px;}
+.prod-card{
+  background:#fff;border-radius:17px;overflow:hidden;border:1px solid var(--border);
+  transition:all 0.22s;box-shadow:0 2px 8px var(--shadow);cursor:pointer;
+  -webkit-user-select:none;user-select:none;
+}
+.prod-card:active{transform:scale(0.96);}
+.prod-thumb{height:100px;display:flex;align-items:center;justify-content:center;font-size:46px;position:relative;}
+.pt-g{background:linear-gradient(135deg,#dcfce7,#bbf7d0);}
+.pt-a{background:linear-gradient(135deg,#fef9c3,#fde68a);}
+.pt-r{background:linear-gradient(135deg,#fee2e2,#fecaca);}
+.pt-b{background:linear-gradient(135deg,#dbeafe,#bfdbfe);}
+.pt-p{background:linear-gradient(135deg,#ede9fe,#ddd6fe);}
+.fresh-tag{position:absolute;top:8px;right:8px;background:rgba(255,255,255,0.9);font-size:8px;font-weight:700;padding:3px 8px;border-radius:100px;text-transform:uppercase;letter-spacing:0.1em;color:var(--green);}
+.prod-body{padding:12px;}
+.prod-name{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:2px;}
+.prod-farmer{font-size:11px;color:var(--muted);margin-bottom:10px;}
+.prod-footer{display:flex;align-items:center;justify-content:space-between;}
+.prod-price{font-family:'Syne',sans-serif;font-size:17px;font-weight:800;color:var(--green);}
+.prod-price small{font-size:10px;font-weight:400;color:var(--muted);}
+.prod-qty-txt{font-size:10px;color:var(--muted);margin-top:1px;}
+.add-btn{
+  width:32px;height:32px;border-radius:9px;background:var(--green);color:#fff;
+  border:none;font-size:18px;cursor:pointer;display:flex;align-items:center;
+  justify-content:center;transition:all 0.18s;
+}
+.add-btn:active{transform:scale(0.88);}
+
+/* empty state */
+.empty-state{text-align:center;padding:52px 20px;color:var(--muted);}
+.es-icon{font-size:46px;opacity:0.22;display:block;margin-bottom:12px;}
+.es-link{color:var(--green);font-weight:600;text-decoration:none;cursor:pointer;}
+
+/* ══════════════════════════════════
+   CART
+══════════════════════════════════ */
+.cart-list{display:flex;flex-direction:column;gap:10px;margin-bottom:16px;}
+.cart-item{
+  background:#fff;border:1px solid var(--border);border-radius:14px;
+  padding:14px 16px;display:flex;align-items:center;gap:12px;
+}
+.ci-emo{font-size:28px;flex-shrink:0;}
+.ci-info{flex:1;}
+.ci-name{font-weight:600;font-size:15px;}
+.ci-detail{font-size:12px;color:var(--muted);margin-top:2px;}
+.ci-price{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;color:var(--green);margin-right:8px;}
+.ci-del{
+  background:none;border:1px solid #fecaca;color:var(--red);padding:6px 10px;
+  border-radius:8px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;
+}
+.checkout-box{
+  background:linear-gradient(135deg,var(--green-d),var(--green-mid));
+  border-radius:18px;padding:20px;color:#fff;
+}
+.ck-rows{margin-bottom:16px;}
+.ck-row{display:flex;justify-content:space-between;font-size:13px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.08);}
+.ck-row:last-child{border:none;font-weight:700;font-size:15px;}
+.ck-total{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:var(--green-l);}
+.ck-btn{
+  width:100%;padding:14px;border:none;border-radius:12px;
+  background:linear-gradient(135deg,var(--green-l),#22c55e);color:var(--green-d);
+  font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;
+}
+.ck-btn:active{transform:scale(0.97);}
+
+/* ══════════════════════════════════
+   FARMER — ADD PRODUCT
+══════════════════════════════════ */
+.add-panel{background:#fff;border-radius:18px;padding:20px;border:1px solid var(--border);margin-bottom:20px;}
+.panel-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;}
+.sug-label{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:10px;}
+.sug-chips{display:flex;flex-wrap:wrap;gap:8px;}
+.sug-chip{
+  padding:8px 14px;border-radius:10px;border:1.5px dashed #fde68a;background:#fef9c3;
+  font-family:inherit;font-size:12px;color:var(--amber);cursor:pointer;font-weight:600;
+}
+.sug-chip:active{transform:scale(0.95);}
+
+/* ══════════════════════════════════
+   FARMER — PRODUCT LIST (mobile cards)
+══════════════════════════════════ */
+.farmer-prod-list{display:flex;flex-direction:column;gap:12px;}
+.fp-card{background:#fff;border-radius:14px;padding:16px;border:1px solid var(--border);display:flex;align-items:center;gap:14px;}
+.fp-emo{font-size:32px;}
+.fp-info{flex:1;}
+.fp-name{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;}
+.fp-meta{font-size:12px;color:var(--muted);margin-top:3px;}
+.fp-right{text-align:right;}
+.fp-price{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;color:var(--amber);}
+.fp-val{font-size:11px;color:var(--green);font-weight:600;}
+.badge{display:inline-block;padding:3px 9px;border-radius:100px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;margin-top:4px;}
+.b-ok{background:#f0fdf4;color:var(--green);}
+.b-low{background:#fff7ed;color:#ea580c;}
+.b-out{background:#fef2f2;color:var(--red);}
+.b-pend{background:#fffbeb;color:var(--amber);}
+.qty-mini{width:60px;height:4px;background:#e2e8f0;border-radius:100px;margin-top:5px;}
+.qty-fill{height:100%;border-radius:100px;background:var(--amber);}
+
+/* ══════════════════════════════════
+   ADMIN
+══════════════════════════════════ */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px;}
+.stat-card{background:#fff;border-radius:15px;padding:18px;border:1px solid var(--border);box-shadow:0 2px 8px var(--shadow);position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.sc1::before{background:linear-gradient(90deg,var(--red),#f87171);}
+.sc2::before{background:linear-gradient(90deg,var(--green),var(--green-l));}
+.sc3::before{background:linear-gradient(90deg,var(--amber),var(--amber-l));}
+.sc4::before{background:linear-gradient(90deg,#7c3aed,#a78bfa);}
+.stat-n{font-family:'Syne',sans-serif;font-size:32px;font-weight:800;}
+.sc1 .stat-n{color:var(--red);}
+.sc2 .stat-n{color:var(--green);}
+.sc3 .stat-n{color:var(--amber);}
+.sc4 .stat-n{color:#7c3aed;}
+.stat-l{font-size:11px;color:var(--muted);}
+.stat-bg-icon{position:absolute;right:12px;top:12px;font-size:26px;opacity:0.1;}
+
+.adm-section-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:12px;}
+
+/* admin cards */
+.adm-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:10px;}
+.adm-card-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px;}
+.adm-name{font-weight:700;font-size:14px;}
+.adm-email{font-size:12px;color:var(--muted);}
+.adm-meta{font-size:12px;color:var(--muted);margin-top:4px;}
+.approve-btn{
+  padding:8px 14px;border:none;border-radius:9px;background:var(--green);color:#fff;
+  font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;
+  flex-shrink:0;
+}
+.approve-btn:active{transform:scale(0.95);}
+.done-mark{color:var(--green);font-weight:700;font-size:12px;}
+
+/* ══════════════════════════════════
+   MODAL (bottom sheet style)
+══════════════════════════════════ */
+.modal-bg{
+  position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:500;
+  display:flex;align-items:flex-end;
+  opacity:0;pointer-events:none;transition:opacity 0.25s;
+}
+.modal-bg.open{opacity:1;pointer-events:all;}
+.modal{
+  background:#fff;border-radius:24px 24px 0 0;padding:28px 24px;width:100%;
+  max-width:480px;margin:0 auto;
+  transform:translateY(100%);transition:transform 0.35s cubic-bezier(0.22,1,0.36,1);
+  padding-bottom:calc(28px + var(--safe-bottom));
+}
+.modal-bg.open .modal{transform:translateY(0);}
+.modal-handle{width:40px;height:4px;background:#e2e8f0;border-radius:100px;margin:0 auto 24px;}
+.m-icon{font-size:48px;display:block;text-align:center;margin-bottom:12px;}
+.m-title{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:4px;}
+.m-price{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:var(--green);}
+.m-avail{font-size:13px;color:var(--muted);margin-bottom:18px;}
+.qty-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding:14px 16px;background:var(--bg);border-radius:13px;}
+.qty-lbl{font-size:14px;font-weight:600;}
+.qty-ctrl{display:flex;align-items:center;gap:16px;}
+.q-btn{
+  width:36px;height:36px;border-radius:10px;border:none;background:#fff;
+  box-shadow:0 2px 8px rgba(0,0,0,0.1);font-size:20px;cursor:pointer;font-weight:700;
+  display:flex;align-items:center;justify-content:center;color:var(--text);
+}
+.q-btn:active{transform:scale(0.88);}
+.q-num{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;min-width:32px;text-align:center;}
+.m-total{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding:0 4px;}
+.mt-lbl{font-size:14px;color:var(--muted);}
+.mt-val{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--green);}
+.m-err{color:var(--red);font-size:13px;margin-bottom:12px;display:none;}
+.m-btns{display:flex;gap:10px;}
+.m-cancel{flex:1;padding:14px;border:1.5px solid var(--border);border-radius:12px;background:none;font-family:inherit;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;}
+.m-ok{flex:2;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,var(--green),#15803d);color:#fff;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;}
+.m-ok:active,.m-cancel:active{transform:scale(0.97);}
+
+/* success modal */
+.suc-modal{text-align:center;}
+.suc-icon{font-size:60px;display:block;margin-bottom:16px;}
+.suc-title{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;margin-bottom:8px;}
+.suc-msg{font-size:15px;color:var(--muted);margin-bottom:12px;}
+.suc-amount{font-family:'Syne',sans-serif;font-size:34px;font-weight:800;color:var(--green);margin-bottom:8px;}
+.suc-note{font-size:12px;color:var(--muted);margin-bottom:22px;line-height:1.6;}
+.suc-continue{width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,var(--green),#15803d);color:#fff;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;}
+
+/* ══════════════════════════════════
+   TOAST
+══════════════════════════════════ */
+.toast{
+  position:fixed;bottom:calc(var(--nav-h) + var(--safe-bottom) + 12px);left:50%;
+  transform:translateX(-50%) translateY(20px);
+  padding:10px 18px;border-radius:100px;font-size:13px;font-weight:600;
+  z-index:1000;opacity:0;transition:all 0.3s;white-space:nowrap;pointer-events:none;
+  box-shadow:0 4px 20px rgba(0,0,0,0.2);max-width:90vw;text-overflow:ellipsis;overflow:hidden;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.t-green{background:#16a34a;color:#fff;}
+.t-amber{background:#d97706;color:#fff;}
+.t-dark{background:#0f172a;color:#fff;}
+
+/* ══════════════════════════════════
+   ANIMATIONS
+══════════════════════════════════ */
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+.fade-up{animation:fadeUp 0.4s cubic-bezier(0.22,1,0.36,1) both;}
+.delay-1{animation-delay:0.08s;}
+.delay-2{animation-delay:0.16s;}
+.delay-3{animation-delay:0.24s;}
+.delay-4{animation-delay:0.32s;}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ════════════════════════════════
+  SCREEN 1 — LANDING
+════════════════════════════════ -->
+<div id="s-landing" class="screen active">
+  <div class="land-grid"></div>
+  <div class="land-orb lo1"></div>
+  <div class="land-orb lo2"></div>
+  <div class="fvegs" id="fvegs"></div>
+  <div class="scroll-area" style="overflow-y:auto;-webkit-overflow-scrolling:touch;">
+    <div class="land-scroll">
+      <div class="status-space"></div>
+      <div class="land-logo-row fade-up">
+        <div class="land-brand">🌿 FarmMarket</div>
+        <div class="land-tag">Fresh</div>
+      </div>
+      <div class="land-eyebrow fade-up delay-1">Farm to Table</div>
+      <h1 class="land-h1 fade-up delay-1">Fresh<br>from the<br><em>Field</em></h1>
+      <p class="land-sub fade-up delay-2">Vegetables straight from local farmers. No middlemen, fair prices.</p>
+      <div class="role-cards fade-up delay-3">
+        <div class="rc user" onclick="showScreen('s-user-auth')">
+          <div class="rc-icon-wrap">🛒</div>
+          <div class="rc-text">
+            <div class="rc-title">Customer</div>
+            <div class="rc-desc">Browse & buy fresh produce</div>
+          </div>
+          <div class="rc-arrow">›</div>
+        </div>
+        <div class="rc farmer" onclick="showScreen('s-farmer-auth')">
+          <div class="rc-icon-wrap">🌾</div>
+          <div class="rc-text">
+            <div class="rc-title">Farmer</div>
+            <div class="rc-desc">List your harvest & sell directly</div>
+          </div>
+          <div class="rc-arrow">›</div>
+        </div>
+        <div class="rc admin" onclick="showScreen('s-admin-auth')">
+          <div class="rc-icon-wrap">⚙️</div>
+          <div class="rc-text">
+            <div class="rc-title">Admin</div>
+            <div class="rc-desc">Manage platform & approve farmers</div>
+          </div>
+          <div class="rc-arrow">›</div>
+        </div>
+      </div>
+      <div class="land-stats fade-up delay-4">
+        <div class="ls"><div class="ls-n">2.4K+</div><div class="ls-l">Farmers</div></div>
+        <div class="ls"><div class="ls-n">18K+</div><div class="ls-l">Buyers</div></div>
+        <div class="ls"><div class="ls-n">50+</div><div class="ls-l">Veggies</div></div>
+        <div class="ls"><div class="ls-n">100%</div><div class="ls-l">Fresh</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════
+  SCREEN 2 — USER AUTH
+════════════════════════════════ -->
+<div id="s-user-auth" class="screen">
+  <div class="auth-header user-h">
+    <div class="status-space"></div>
+    <button class="auth-back" onclick="showScreen('s-landing')">‹ Back</button>
+    <div class="auth-header-body">
+      <div class="auth-eyebrow">Customer Access</div>
+      <div class="auth-title">Welcome back 👋</div>
+      <div class="auth-sub">Sign in or create an account to shop.</div>
+      <div class="auth-demo">
+        <div style="flex:1">
+          <div class="auth-demo-label">Demo Account</div>
+          <div class="auth-demo-creds">
+            <div class="auth-demo-item"><strong>priya@gmail.com</strong>Email</div>
+            <div class="auth-demo-item"><strong>pass123</strong>Password</div>
+          </div>
+        </div>
+        <button class="auth-demo-fill" onclick="fillUser()">⚡ Fill</button>
+      </div>
+    </div>
+  </div>
+  <div class="auth-body">
+    <div class="tab-row">
+      <button class="t-btn on" id="u-tab-in" onclick="authTab('user','in')">Sign In</button>
+      <button class="t-btn" id="u-tab-up" onclick="authTab('user','up')">Sign Up</button>
+    </div>
+    <div id="user-msg" class="msg"></div>
+    <div id="user-signin">
+      <div class="field user-field"><label>Email</label><span class="fi">✉️</span><input type="email" id="usi-email" placeholder="your@email.com" inputmode="email" autocomplete="email"></div>
+      <div class="field user-field"><label>Password</label><span class="fi">🔒</span><input type="password" id="usi-pass" placeholder="Enter password" autocomplete="current-password"></div>
+      <button class="btn-submit btn-green" onclick="userSignIn()">Sign In →</button>
+    </div>
+    <div id="user-signup" style="display:none">
+      <div class="row2">
+        <div class="field user-field"><label>Name</label><span class="fi">👤</span><input type="text" id="usu-name" placeholder="Priya Sharma" autocomplete="name"></div>
+        <div class="field user-field"><label>Mobile</label><span class="fi">📱</span><input type="tel" id="usu-mob" placeholder="9999999999" inputmode="numeric"></div>
+      </div>
+      <div class="field user-field"><label>Email</label><span class="fi">✉️</span><input type="email" id="usu-email" placeholder="your@email.com" inputmode="email"></div>
+      <div class="row2">
+        <div class="field user-field"><label>Password</label><span class="fi">🔒</span><input type="password" id="usu-pass" placeholder="Create password"></div>
+        <div class="field user-field"><label>City</label><span class="fi">📍</span><input type="text" id="usu-place" placeholder="Mumbai"></div>
+      </div>
+      <button class="btn-submit btn-green" onclick="userSignUp()">Create Account →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════
+  SCREEN 3 — USER DASHBOARD
+════════════════════════════════ -->
+<div id="s-user-dash" class="screen">
+  <div class="topbar user-topbar">
+    <div class="tb-brand">🌿 FarmMarket</div>
+    <div class="tb-right">
+      <div class="user-pill"><div class="up-dot"></div><span id="user-display-name">User</span></div>
+      <button class="lout-btn" onclick="logout()">Out</button>
+    </div>
+  </div>
+  <div class="scroll-area with-nav" id="user-scroll">
+    <!-- SHOP -->
+    <div id="u-sec-shop" class="section active" style="padding:0;">
+      <div class="welcome-card" style="margin:16px 20px 16px;">
+        <div class="wc-glow"></div>
+        <div class="wc-hello">Good day,</div>
+        <div class="wc-name" id="u-wc-name">Shopper!</div>
+        <div class="wc-sub">What's fresh today?</div>
+        <div class="wc-stat">
+          <div><div class="wcs-n" id="u-stat-prods">0</div><div class="wcs-l">Products available</div></div>
+          <div style="font-size:28px">🥗</div>
+        </div>
+      </div>
+      <div class="filter-scroll">
+        <div class="chip on" onclick="setFilter('all',this)">All</div>
+        <div class="chip" onclick="setFilter('leafy',this)">🥬 Leafy</div>
+        <div class="chip" onclick="setFilter('root',this)">🥕 Root</div>
+        <div class="chip" onclick="setFilter('fruit',this)">🍅 Fruit Veg</div>
+      </div>
+      <div class="sort-bar">
+        <div class="sort-title" id="prod-count-txt">Loading…</div>
+        <select class="sort-sel" id="sort-sel" onchange="renderShop()">
+          <option value="">Default</option>
+          <option value="pa">Price ↑</option>
+          <option value="pd">Price ↓</option>
+          <option value="q">Most Stock</option>
+        </select>
+      </div>
+      <div class="prod-grid" id="shop-grid"></div>
+      <div style="height:10px"></div>
+    </div>
+    <!-- CART -->
+    <div id="u-sec-cart" class="section" style="display:none">
+      <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:16px;">Your Cart 🧺</div>
+      <div id="cart-content"></div>
+    </div>
+  </div>
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav">
+    <button class="bn-item on" id="bn-shop" onclick="userSection('shop')">
+      <span class="bn-icon">🥦</span>
+      <span class="bn-label">Shop</span>
+    </button>
+    <button class="bn-item" id="bn-cart" onclick="userSection('cart')">
+      <span class="bn-icon">🧺</span>
+      <span class="bn-label">Cart</span>
+      <span class="bn-bdg" id="cart-bdg">0</span>
+    </button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════
+  SCREEN 4 — FARMER AUTH
+════════════════════════════════ -->
+<div id="s-farmer-auth" class="screen">
+  <div class="auth-header farmer-h">
+    <div class="status-space"></div>
+    <button class="auth-back" onclick="showScreen('s-landing')">‹ Back</button>
+    <div class="auth-header-body">
+      <div class="auth-eyebrow">Farmer Portal</div>
+      <div class="auth-title">Sell your harvest 🌾</div>
+      <div class="auth-sub">List produce and reach thousands of buyers directly.</div>
+      <div class="auth-demo">
+        <div style="flex:1">
+          <div class="auth-demo-label">Demo Farmer</div>
+          <div class="auth-demo-creds">
+            <div class="auth-demo-item"><strong>ramu@gmail.com</strong>Email</div>
+            <div class="auth-demo-item"><strong>farm123</strong>Password</div>
+          </div>
+        </div>
+        <button class="auth-demo-fill" onclick="fillFarmer()">⚡ Fill</button>
+      </div>
+    </div>
+  </div>
+  <div class="auth-body">
+    <div class="tab-row">
+      <button class="t-btn on" id="f-tab-in" onclick="authTab('farmer','in')">Sign In</button>
+      <button class="t-btn" id="f-tab-up" onclick="authTab('farmer','up')">Register</button>
+    </div>
+    <div id="farmer-msg" class="msg"></div>
+    <div id="farmer-signin">
+      <div class="field farmer-field"><label>Email</label><span class="fi">✉️</span><input type="email" id="fsi-email" placeholder="your@email.com" inputmode="email" autocomplete="email"></div>
+      <div class="field farmer-field"><label>Password</label><span class="fi">🔒</span><input type="password" id="fsi-pass" placeholder="Enter password" autocomplete="current-password"></div>
+      <button class="btn-submit btn-amber" onclick="farmerSignIn()">Sign In →</button>
+    </div>
+    <div id="farmer-signup" style="display:none">
+      <div class="row2">
+        <div class="field farmer-field"><label>Name</label><span class="fi">👤</span><input type="text" id="fsu-name" placeholder="Ramu Kisan"></div>
+        <div class="field farmer-field"><label>Mobile</label><span class="fi">📱</span><input type="tel" id="fsu-mob" placeholder="9999999999" inputmode="numeric"></div>
+      </div>
+      <div class="field farmer-field"><label>Email</label><span class="fi">✉️</span><input type="email" id="fsu-email" placeholder="your@email.com" inputmode="email"></div>
+      <div class="row2">
+        <div class="field farmer-field"><label>Password</label><span class="fi">🔒</span><input type="password" id="fsu-pass" placeholder="Create password"></div>
+        <div class="field farmer-field"><label>Village</label><span class="fi">📍</span><input type="text" id="fsu-place" placeholder="Nashik"></div>
+      </div>
+      <button class="btn-submit btn-amber" onclick="farmerSignUp()">Register Farm →</button>
+      <div class="note-box">⚠️ Farmer accounts require admin approval before listing products.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════
+  SCREEN 5 — FARMER DASHBOARD
+════════════════════════════════ -->
+<div id="s-farmer-dash" class="screen">
+  <div class="topbar farmer-topbar">
+    <div class="tb-brand">🌿 FarmMarket</div>
+    <div class="tb-right">
+      <div class="user-pill"><div class="up-dot"></div><span id="farmer-display-name">Farmer</span></div>
+      <button class="lout-btn" onclick="logout()">Out</button>
+    </div>
+  </div>
+  <div class="scroll-area with-nav">
+    <!-- ADD PRODUCT -->
+    <div id="f-sec-add" class="section active">
+      <div class="welcome-card wc-farmer" style="margin-bottom:20px">
+        <div class="wc-glow"></div>
+        <div class="wc-hello">Farmer Portal</div>
+        <div class="wc-name" id="f-wc-name">Welcome!</div>
+        <div class="wc-sub">List your fresh harvest today</div>
+        <div class="wc-stat">
+          <div><div class="wcs-n" id="f-stat-n">0</div><div class="wcs-l">Products listed</div></div>
+          <div style="font-size:28px">🌾</div>
+        </div>
+      </div>
+      <div class="add-panel">
+        <div class="panel-title">📝 New Product</div>
+        <div class="field farmer-field"><label>Vegetable Name</label><span class="fi">🥦</span><input type="text" id="f-item" placeholder="e.g. Tomatoes, Spinach…"></div>
+        <div class="row2">
+          <div class="field farmer-field"><label>Quantity (kg)</label><span class="fi">⚖️</span><input type="number" id="f-qty" placeholder="50" min="1" inputmode="numeric"></div>
+          <div class="field farmer-field"><label>Price / kg (₹)</label><span class="fi">💰</span><input type="number" id="f-price" placeholder="25" step="0.01" min="0" inputmode="decimal"></div>
+        </div>
+        <div id="fadd-msg" class="msg" style="margin-bottom:12px;"></div>
+        <button class="btn-submit btn-amber" onclick="farmerAddProduct()">➕ Add to Marketplace</button>
+      </div>
+      <div style="padding:0 0 16px;">
+        <div class="sug-label" style="padding:0 0 10px">⚡ Quick Fill</div>
+        <div class="sug-chips">
+          <button class="sug-chip" onclick="qfill('Tomatoes',80,25)">🍅 Tomatoes</button>
+          <button class="sug-chip" onclick="qfill('Spinach',40,18)">🥬 Spinach</button>
+          <button class="sug-chip" onclick="qfill('Carrots',60,30)">🥕 Carrots</button>
+          <button class="sug-chip" onclick="qfill('Onions',100,20)">🧅 Onions</button>
+          <button class="sug-chip" onclick="qfill('Potatoes',150,15)">🥔 Potatoes</button>
+          <button class="sug-chip" onclick="qfill('Brinjal',35,28)">🍆 Brinjal</button>
+        </div>
+      </div>
+    </div>
+    <!-- MY PRODUCTS -->
+    <div id="f-sec-list" class="section" style="display:none">
+      <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:16px;">My Products 📦</div>
+      <div class="farmer-prod-list" id="farmer-prod-wrap"></div>
+    </div>
+  </div>
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav nav-amber">
+    <button class="bn-item on" id="bn-fadd" onclick="farmerSection('add')">
+      <span class="bn-icon">➕</span>
+      <span class="bn-label" style="color:var(--amber)">Add Product</span>
+    </button>
+    <button class="bn-item" id="bn-flist" onclick="farmerSection('list')">
+      <span class="bn-icon">📦</span>
+      <span class="bn-label">My Products</span>
+    </button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════
+  SCREEN 6 — ADMIN AUTH
+════════════════════════════════ -->
+<div id="s-admin-auth" class="screen">
+  <div class="auth-header admin-h">
+    <div class="status-space"></div>
+    <button class="auth-back" onclick="showScreen('s-landing')">‹ Back</button>
+    <div class="auth-header-body">
+      <div class="auth-eyebrow">Admin Access Only</div>
+      <div class="auth-title">Control Panel ⚙️</div>
+      <div class="auth-sub">Restricted to authorized administrators.</div>
+      <div class="auth-demo">
+        <div style="flex:1">
+          <div class="auth-demo-label">Admin Credentials</div>
+          <div class="auth-demo-creds">
+            <div class="auth-demo-item"><strong>admin</strong>Username</div>
+            <div class="auth-demo-item"><strong>1234</strong>Password</div>
+          </div>
+        </div>
+        <button class="auth-demo-fill" onclick="fillAdmin()">⚡ Fill</button>
+      </div>
+    </div>
+  </div>
+  <div class="auth-body">
+    <div id="adm-msg" class="msg"></div>
+    <div class="field admin-field"><label>Username</label><span class="fi">👤</span><input type="text" id="adm-user" placeholder="admin" autocomplete="username"></div>
+    <div class="field admin-field"><label>Password</label><span class="fi">🔒</span><input type="password" id="adm-pass" placeholder="••••" autocomplete="current-password"></div>
+    <button class="btn-submit btn-red" onclick="adminLogin()">Access Dashboard →</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════
+  SCREEN 7 — ADMIN DASHBOARD
+════════════════════════════════ -->
+<div id="s-admin-dash" class="screen">
+  <div class="topbar admin-topbar">
+    <div class="tb-brand">⚙️ Admin</div>
+    <div class="tb-right">
+      <div class="user-pill"><div class="up-dot"></div><span>Admin</span></div>
+      <button class="lout-btn" onclick="logout()">Out</button>
+    </div>
+  </div>
+  <div class="scroll-area with-nav">
+    <!-- OVERVIEW -->
+    <div id="a-sec-overview" class="section active">
+      <div class="stats-grid">
+        <div class="stat-card sc1"><span class="stat-bg-icon">🌾</span><div class="stat-n" id="a-s1">0</div><div class="stat-l">Farmers</div></div>
+        <div class="stat-card sc2"><span class="stat-bg-icon">👤</span><div class="stat-n" id="a-s2">0</div><div class="stat-l">Users</div></div>
+        <div class="stat-card sc3"><span class="stat-bg-icon">🥦</span><div class="stat-n" id="a-s3">0</div><div class="stat-l">Products</div></div>
+        <div class="stat-card sc4"><span class="stat-bg-icon">⏳</span><div class="stat-n" id="a-s4">0</div><div class="stat-l">Pending</div></div>
+      </div>
+      <div class="adm-section-title">Pending Approvals</div>
+      <div id="adm-pending-wrap"></div>
+    </div>
+    <!-- FARMERS -->
+    <div id="a-sec-farmers" class="section" style="display:none">
+      <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:16px;">All Farmers 🌾</div>
+      <div id="adm-farmers-wrap"></div>
+    </div>
+    <!-- USERS -->
+    <div id="a-sec-users" class="section" style="display:none">
+      <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:16px;">All Users 👤</div>
+      <div id="adm-users-wrap"></div>
+    </div>
+    <!-- PRODUCTS -->
+    <div id="a-sec-products" class="section" style="display:none">
+      <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:16px;">All Products 🥦</div>
+      <div id="adm-products-wrap"></div>
+    </div>
+  </div>
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav nav-admin">
+    <button class="bn-item on" id="bn-aov" onclick="adminSection('overview')">
+      <span class="bn-icon">📊</span>
+      <span class="bn-label">Overview</span>
+    </button>
+    <button class="bn-item" id="bn-afarm" onclick="adminSection('farmers')">
+      <span class="bn-icon">🌾</span>
+      <span class="bn-label">Farmers</span>
+    </button>
+    <button class="bn-item" id="bn-ausers" onclick="adminSection('users')">
+      <span class="bn-icon">👤</span>
+      <span class="bn-label">Users</span>
+    </button>
+    <button class="bn-item" id="bn-aprods" onclick="adminSection('products')">
+      <span class="bn-icon">🥦</span>
+      <span class="bn-label">Products</span>
+    </button>
+  </div>
+</div>
+
+<!-- BUY MODAL -->
+<div class="modal-bg" id="buy-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <span class="m-icon" id="m-icon">🍅</span>
+    <div class="m-title" id="m-title">Tomatoes</div>
+    <div class="m-price" id="m-price">₹25/kg</div>
+    <div class="m-avail" id="m-avail">80 kg available</div>
+    <div class="qty-row">
+      <div class="qty-lbl">Quantity (kg)</div>
+      <div class="qty-ctrl">
+        <button class="q-btn" onclick="adjQ(-1)">−</button>
+        <div class="q-num" id="q-num">1</div>
+        <button class="q-btn" onclick="adjQ(1)">+</button>
+      </div>
+    </div>
+    <div class="m-total"><div class="mt-lbl">Subtotal</div><div class="mt-val" id="m-subtotal">₹25</div></div>
+    <div class="m-err" id="m-err"></div>
+    <div class="m-btns">
+      <button class="m-cancel" onclick="closeModal('buy-modal')">Cancel</button>
+      <button class="m-ok" onclick="doAddToCart()">Add to Cart →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ORDER SUCCESS MODAL -->
+<div class="modal-bg" id="order-modal">
+  <div class="modal suc-modal">
+    <div class="modal-handle"></div>
+    <span class="suc-icon">🎉</span>
+    <div class="suc-title">Order Confirmed!</div>
+    <div class="suc-msg">Your fresh vegetables are on the way.</div>
+    <div class="suc-amount" id="suc-amt">₹0</div>
+    <div class="suc-note">Pay our delivery agent on arrival. Thank you for shopping at FarmMarket!</div>
+    <button class="suc-continue" onclick="closeModal('order-modal');clearCart()">Continue Shopping →</button>
+  </div>
+</div>
+
+<div class="toast t-dark" id="toast"></div>
+
+<script>
+/* ══════════════════════════════════
+   DATABASE
+══════════════════════════════════ */
+function initDB(){
+  if(!localStorage.getItem('fm_db')){
+    localStorage.setItem('fm_db',JSON.stringify({
+      users:[{name:'Priya Sharma',mobile:'9876543210',password:'pass123',email:'priya@gmail.com',place:'Mumbai',isapproved:true,role:'User'}],
+      farmers:[
+        {name:'Ramu Kisan',mobile:'9123456789',password:'farm123',email:'ramu@gmail.com',place:'Nashik',isapproved:true,role:'Farmer'},
+        {name:'Suresh Patel',mobile:'9234567890',password:'suresh1',email:'suresh@gmail.com',place:'Pune',isapproved:false,role:'Farmer'}
+      ],
+      products:[
+        {id:1,item:'Tomatoes',quantity:80,price:25,farmer_name:'Ramu Kisan',gmail:'ramu@gmail.com'},
+        {id:2,item:'Spinach',quantity:40,price:18,farmer_name:'Ramu Kisan',gmail:'ramu@gmail.com'},
+        {id:3,item:'Carrots',quantity:60,price:30,farmer_name:'Ramu Kisan',gmail:'ramu@gmail.com'},
+        {id:4,item:'Onions',quantity:120,price:22,farmer_name:'Ramu Kisan',gmail:'ramu@gmail.com'},
+        {id:5,item:'Potatoes',quantity:200,price:15,farmer_name:'Ramu Kisan',gmail:'ramu@gmail.com'},
+      ],
+      orders:[],nextId:6
+    }));
+  }
+}
+function getDB(){return JSON.parse(localStorage.getItem('fm_db'));}
+function saveDB(db){localStorage.setItem('fm_db',JSON.stringify(db));}
+
+/* ══════════════════════════════════
+   SESSION
+══════════════════════════════════ */
+function getSession(){const s=sessionStorage.getItem('fm_sess');return s?JSON.parse(s):null;}
+function setSession(d){sessionStorage.setItem('fm_sess',JSON.stringify(d));}
+function clearSession(){sessionStorage.removeItem('fm_sess');}
+
+/* ══════════════════════════════════
+   EMOJI / THUMB
+══════════════════════════════════ */
+const VEG={tomato:'🍅',spinach:'🥬',carrot:'🥕',onion:'🧅',potato:'🥔',brinjal:'🍆',beans:'🫘',cabbage:'🥦',cucumber:'🥒',peas:'🫛',chilli:'🌶️',corn:'🌽'};
+const THUMBS=['pt-g','pt-a','pt-r','pt-b','pt-p'];
+function emo(name){const k=name.toLowerCase();for(const[n,v]of Object.entries(VEG))if(k.includes(n))return v;return'🥗';}
+function thumb(i){return THUMBS[i%THUMBS.length];}
+
+/* ══════════════════════════════════
+   SCREEN NAVIGATION
+══════════════════════════════════ */
+let currentScreen='s-landing';
+function showScreen(id,back=false){
+  const cur=document.getElementById(currentScreen);
+  const nxt=document.getElementById(id);
+  if(!nxt||id===currentScreen)return;
+
+  // BUG FIX 1: classList.add('') throws DOMException — only add class when back=true
+  if(back) cur.classList.add('slide-back');
+  cur.classList.remove('active');
+
+  // BUG FIX 2: single rAF fires before browser paints, so transition doesn't trigger.
+  // Set starting position, then use double-rAF so browser commits first frame before animating.
+  nxt.style.transition='none';
+  nxt.style.transform=back?'translateX(-24px)':'translateX(24px)';
+  nxt.style.opacity='0';
+  nxt.classList.add('active');
+
+  requestAnimationFrame(()=>{
+    requestAnimationFrame(()=>{
+      nxt.style.transition='transform 0.28s cubic-bezier(0.22,1,0.36,1),opacity 0.28s ease';
+      nxt.style.transform='';
+      nxt.style.opacity='';
+    });
+  });
+
+  setTimeout(()=>{
+    cur.style.transform='';cur.style.opacity='';cur.style.transition='';
+    cur.classList.remove('slide-back');
+    nxt.style.transition='';nxt.style.transform='';nxt.style.opacity='';
+  },320);
+
+  currentScreen=id;
+  // Reset scroll position on the new screen
+  const sa=nxt.querySelector('.scroll-area');
+  if(sa) sa.scrollTop=0;
+}
+
+/* ══════════════════════════════════
+   FLOATING VEGS
+══════════════════════════════════ */
+function initFloaters(){
+  const vegs=['🍅','🥕','🥦','🧅','🥬','🥔','🍆','🫘','🌽','🥒'];
+  const wrap=document.getElementById('fvegs');
+  for(let i=0;i<12;i++){
+    const d=document.createElement('div');
+    d.className='fv';
+    d.textContent=vegs[Math.floor(Math.random()*vegs.length)];
+    d.style.cssText=`left:${Math.random()*100}vw;font-size:${14+Math.random()*18}px;animation-duration:${12+Math.random()*16}s;animation-delay:${-Math.random()*20}s;`;
+    wrap.appendChild(d);
+  }
+}
+
+/* ══════════════════════════════════
+   AUTH HELPERS
+══════════════════════════════════ */
+function authTab(role,t){
+  const pref=role==='user'?'u':'f';
+  document.getElementById(pref+'-tab-in').classList.toggle('on',t==='in');
+  document.getElementById(pref+'-tab-up').classList.toggle('on',t==='up');
+  const prefix=role==='user'?'user':'farmer';
+  document.getElementById(`${prefix}-signin`).style.display=t==='in'?'block':'none';
+  document.getElementById(`${prefix}-signup`).style.display=t==='up'?'block':'none';
+  document.getElementById(`${prefix}-msg`).className='msg';
+}
+function showMsg(id,type,text){
+  const el=document.getElementById(id);
+  el.className='msg '+(type==='err'?'err':'ok');
+  el.textContent=text;
+}
+function fillUser(){document.getElementById('usi-email').value='priya@gmail.com';document.getElementById('usi-pass').value='pass123';}
+function fillFarmer(){document.getElementById('fsi-email').value='ramu@gmail.com';document.getElementById('fsi-pass').value='farm123';}
+function fillAdmin(){document.getElementById('adm-user').value='admin';document.getElementById('adm-pass').value='1234';}
+
+/* ══════════════════════════════════
+   USER AUTH
+══════════════════════════════════ */
+function userSignIn(){
+  const email=document.getElementById('usi-email').value.trim();
+  const pass=document.getElementById('usi-pass').value.trim();
+  if(!email||!pass){showMsg('user-msg','err','Please fill all fields.');return;}
+  const db=getDB();
+  const u=db.users.find(x=>x.email===email&&x.password===pass);
+  if(!u){showMsg('user-msg','err','Invalid email or password.');return;}
+  setSession({role:'user',user:u});
+  showMsg('user-msg','ok','✓ Login successful!');
+  setTimeout(()=>{
+    document.getElementById('user-display-name').textContent=u.name.split(' ')[0];
+    document.getElementById('u-wc-name').textContent=u.name.split(' ')[0]+'!';
+    cart=[];updateCartBadge();
+    userSection('shop');renderShop();
+    showScreen('s-user-dash');
+  },600);
+}
+function userSignUp(){
+  const name=document.getElementById('usu-name').value.trim();
+  const mob=document.getElementById('usu-mob').value.trim();
+  const email=document.getElementById('usu-email').value.trim();
+  const pass=document.getElementById('usu-pass').value.trim();
+  const place=document.getElementById('usu-place').value.trim();
+  if(!name||!mob||!email||!pass||!place){showMsg('user-msg','err','All fields are required.');return;}
+  const db=getDB();
+  if(db.users.find(x=>x.email===email)){showMsg('user-msg','err','Account already exists with this email.');return;}
+  db.users.push({name,mobile:mob,password:pass,email,place,isapproved:true,role:'User'});
+  saveDB(db);
+  showMsg('user-msg','ok','✓ Account created! You can now sign in.');
+  setTimeout(()=>authTab('user','in'),1200);
+}
+
+/* ══════════════════════════════════
+   FARMER AUTH
+══════════════════════════════════ */
+function farmerSignIn(){
+  const email=document.getElementById('fsi-email').value.trim();
+  const pass=document.getElementById('fsi-pass').value.trim();
+  if(!email||!pass){showMsg('farmer-msg','err','Please fill all fields.');return;}
+  const db=getDB();
+  const f=db.farmers.find(x=>x.email===email&&x.password===pass);
+  if(!f){showMsg('farmer-msg','err','Invalid email or password.');return;}
+  if(!f.isapproved){showMsg('farmer-msg','err','⏳ Account pending admin approval.');return;}
+  setSession({role:'farmer',user:f});
+  showMsg('farmer-msg','ok','✓ Login successful!');
+  setTimeout(()=>{
+    document.getElementById('farmer-display-name').textContent=f.name.split(' ')[0];
+    document.getElementById('f-wc-name').textContent=f.name.split(' ')[0]+'!';
+    farmerSection('add');updateFarmerStats();
+    showScreen('s-farmer-dash');
+  },600);
+}
+function farmerSignUp(){
+  const name=document.getElementById('fsu-name').value.trim();
+  const mob=document.getElementById('fsu-mob').value.trim();
+  const email=document.getElementById('fsu-email').value.trim();
+  const pass=document.getElementById('fsu-pass').value.trim();
+  const place=document.getElementById('fsu-place').value.trim();
+  if(!name||!mob||!email||!pass||!place){showMsg('farmer-msg','err','All fields are required.');return;}
+  const db=getDB();
+  if(db.farmers.find(x=>x.email===email)){showMsg('farmer-msg','err','Account already exists.');return;}
+  db.farmers.push({name,mobile:mob,password:pass,email,place,isapproved:false,role:'Farmer'});
+  saveDB(db);
+  showMsg('farmer-msg','ok','✓ Registered! Awaiting admin approval.');
+  setTimeout(()=>authTab('farmer','in'),1500);
+}
+
+/* ══════════════════════════════════
+   ADMIN AUTH
+══════════════════════════════════ */
+function adminLogin(){
+  const u=document.getElementById('adm-user').value.trim();
+  const p=document.getElementById('adm-pass').value.trim();
+  if(u==='admin'&&p==='1234'){
+    setSession({role:'admin',user:{name:'admin'}});
+    adminSection('overview');
+    showScreen('s-admin-dash');
+  } else {
+    showMsg('adm-msg','err','Invalid credentials. Try admin / 1234');
+  }
+}
+
+/* ══════════════════════════════════
+   LOGOUT
+══════════════════════════════════ */
+function logout(){
+  clearSession();cart=[];
+  showScreen('s-landing');
+  toast('Logged out successfully.','t-green');
+}
+
+/* ══════════════════════════════════
+   USER SHOP
+══════════════════════════════════ */
+let cart=[];let buyProd=null;let buyQty=1;let activeFilter='all';
+
+function userSection(s){
+  ['shop','cart'].forEach(id=>{
+    const sec=document.getElementById('u-sec-'+id);
+    sec.style.display=id===s?'block':'none';
+    sec.classList.toggle('active',id===s);
+    const bn=document.getElementById('bn-'+(id==='shop'?'shop':'cart'));
+    if(bn)bn.classList.toggle('on',id===s);
+  });
+  if(s==='cart')renderCart();
+  // scroll top
+  const sa=document.querySelector('#s-user-dash .scroll-area');
+  if(sa)sa.scrollTop=0;
+}
+
+function setFilter(f,el){
+  activeFilter=f;
+  document.querySelectorAll('#s-user-dash .filter-scroll .chip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+  renderShop();
+}
+
+function renderShop(){
+  const db=getDB();
+  let prods=db.products.filter(p=>p.quantity>0);
+  if(activeFilter==='leafy') prods=prods.filter(p=>/spinach|cabbage|fenu|mint|coriander|lettuce/i.test(p.item));
+  else if(activeFilter==='root') prods=prods.filter(p=>/carrot|potato|onion|radish|beet|turnip/i.test(p.item));
+  else if(activeFilter==='fruit') prods=prods.filter(p=>/tomato|brinjal|capsicum|chilli|pumpkin|gourd/i.test(p.item));
+  const sort=document.getElementById('sort-sel').value;
+  if(sort==='pa') prods.sort((a,b)=>a.price-b.price);
+  else if(sort==='pd') prods.sort((a,b)=>b.price-a.price);
+  else if(sort==='q') prods.sort((a,b)=>b.quantity-a.quantity);
+  document.getElementById('prod-count-txt').textContent=prods.length+' items';
+  document.getElementById('u-stat-prods').textContent=prods.length;
+  const grid=document.getElementById('shop-grid');
+  if(!prods.length){
+    grid.innerHTML=`<div style="grid-column:1/-1"><div class="empty-state"><span class="es-icon">🥦</span><p>No products match your filter.</p></div></div>`;
+    return;
+  }
+  grid.innerHTML=prods.map((p,i)=>`
+    <div class="prod-card" onclick="openBuyModal(${p.id})">
+      <div class="prod-thumb ${thumb(i)}">
+        <div class="fresh-tag">Fresh</div>
+        ${emo(p.item)}
+      </div>
+      <div class="prod-body">
+        <div class="prod-name">${p.item}</div>
+        <div class="prod-farmer">👨‍🌾 ${p.farmer_name}</div>
+        <div class="prod-footer">
+          <div><div class="prod-price">₹${p.price}<small>/kg</small></div><div class="prod-qty-txt">${p.quantity}kg left</div></div>
+          <button class="add-btn" onclick="event.stopPropagation();openBuyModal(${p.id})">+</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function openBuyModal(id){
+  const db=getDB();
+  buyProd=db.products.find(p=>p.id===id);
+  if(!buyProd)return;
+  buyQty=1;
+  document.getElementById('m-icon').textContent=emo(buyProd.item);
+  document.getElementById('m-title').textContent=buyProd.item;
+  document.getElementById('m-price').textContent=`₹${buyProd.price}/kg`;
+  document.getElementById('m-avail').textContent=`${buyProd.quantity} kg available · by ${buyProd.farmer_name}`;
+  document.getElementById('q-num').textContent=1;
+  document.getElementById('m-subtotal').textContent=`₹${buyProd.price}`;
+  document.getElementById('m-err').style.display='none';
+  openModal('buy-modal');
+}
+function adjQ(d){
+  buyQty=Math.max(1,buyQty+d);
+  document.getElementById('q-num').textContent=buyQty;
+  document.getElementById('m-subtotal').textContent=`₹${(buyQty*buyProd.price).toFixed(2)}`;
+}
+function doAddToCart(){
+  if(buyQty>buyProd.quantity){
+    const e=document.getElementById('m-err');e.textContent=`Only ${buyProd.quantity} kg available.`;e.style.display='block';return;
+  }
+  const db=getDB();
+  db.products.find(p=>p.id===buyProd.id).quantity-=buyQty;
+  saveDB(db);
+  const ex=cart.find(c=>c.id===buyProd.id);
+  if(ex)ex.quantity+=buyQty;
+  else cart.push({id:buyProd.id,name:buyProd.item,quantity:buyQty,price:buyProd.price});
+  closeModal('buy-modal');
+  updateCartBadge();
+  toast(`${buyQty}kg ${buyProd.item} added 🧺`,'t-green');
+  renderShop();
+}
+function renderCart(){
+  const wrap=document.getElementById('cart-content');
+  if(!cart.length){
+    wrap.innerHTML=`<div class="empty-state"><span class="es-icon">🧺</span><p>Your cart is empty.<br><span class="es-link" onclick="userSection('shop')">Browse vegetables →</span></p></div>`;
+    return;
+  }
+  const total=cart.reduce((s,c)=>s+c.quantity*c.price,0);
+  wrap.innerHTML=`
+    <div class="cart-list">${cart.map(c=>`
+      <div class="cart-item">
+        <div class="ci-emo">${emo(c.name)}</div>
+        <div class="ci-info"><div class="ci-name">${c.name}</div><div class="ci-detail">${c.quantity}kg × ₹${c.price}/kg</div></div>
+        <div class="ci-price">₹${(c.quantity*c.price).toFixed(0)}</div>
+        <button class="ci-del" onclick="removeCartItem(${c.id})">✕</button>
+      </div>`).join('')}
+    </div>
+    <div class="checkout-box">
+      <div class="ck-rows">
+        ${cart.map(c=>`<div class="ck-row"><span>${c.name} (${c.quantity}kg)</span><span>₹${(c.quantity*c.price).toFixed(0)}</span></div>`).join('')}
+        <div class="ck-row"><span>Total</span><div class="ck-total">₹${total.toFixed(0)}</div></div>
+      </div>
+      <button class="ck-btn" onclick="confirmOrder()">✓ Confirm Order</button>
+    </div>`;
+}
+function removeCartItem(id){
+  const db=getDB();
+  const ci=cart.find(c=>c.id===id);
+  if(ci){const p=db.products.find(p=>p.id===id);if(p)p.quantity+=ci.quantity;saveDB(db);}
+  cart=cart.filter(c=>c.id!==id);
+  updateCartBadge();renderCart();
+}
+function confirmOrder(){
+  const total=cart.reduce((s,c)=>s+c.quantity*c.price,0);
+  document.getElementById('suc-amt').textContent=`₹${total.toFixed(0)}`;
+  openModal('order-modal');
+}
+function clearCart(){cart=[];updateCartBadge();userSection('shop');renderShop();}
+function updateCartBadge(){
+  const n=cart.reduce((s,c)=>s+c.quantity,0);
+  const b=document.getElementById('cart-bdg');
+  b.textContent=n;b.classList.toggle('show',n>0);
+}
+
+/* ══════════════════════════════════
+   FARMER DASHBOARD
+══════════════════════════════════ */
+function farmerSection(s){
+  ['add','list'].forEach(id=>{
+    const sec=document.getElementById('f-sec-'+id);
+    sec.style.display=id===s?'block':'none';
+    sec.classList.toggle('active',id===s);
+    const bn=document.getElementById('bn-f'+id);
+    if(bn)bn.classList.toggle('on',id===s);
+  });
+  if(s==='list')renderFarmerProds();
+  const sa=document.querySelector('#s-farmer-dash .scroll-area');
+  if(sa)sa.scrollTop=0;
+}
+function updateFarmerStats(){
+  const sess=getSession();if(!sess)return;
+  const db=getDB();
+  const mine=db.products.filter(p=>p.gmail===sess.user.email);
+  document.getElementById('f-stat-n').textContent=mine.length;
+}
+function qfill(item,qty,price){
+  document.getElementById('f-item').value=item;
+  document.getElementById('f-qty').value=qty;
+  document.getElementById('f-price').value=price;
+}
+function farmerAddProduct(){
+  const item=document.getElementById('f-item').value.trim();
+  const qty=parseInt(document.getElementById('f-qty').value);
+  const price=parseFloat(document.getElementById('f-price').value);
+  const msgEl=document.getElementById('fadd-msg');
+  if(!item){msgEl.className='msg err';msgEl.textContent='Enter a vegetable name.';return;}
+  if(!qty||qty<1){msgEl.className='msg err';msgEl.textContent='Enter a valid quantity.';return;}
+  if(!price||price<0){msgEl.className='msg err';msgEl.textContent='Enter a valid price.';return;}
+  const sess=getSession();if(!sess)return;
+  const db=getDB();
+  db.products.push({id:db.nextId++,item,quantity:qty,price,farmer_name:sess.user.name,gmail:sess.user.email});
+  saveDB(db);
+  document.getElementById('f-item').value='';document.getElementById('f-qty').value='';document.getElementById('f-price').value='';
+  msgEl.className='msg ok';msgEl.textContent=`✓ ${item} listed successfully!`;
+  updateFarmerStats();
+  toast(`${emo(item)} ${item} added to marketplace!`,'t-amber');
+  setTimeout(()=>{msgEl.className='msg';},3000);
+}
+function renderFarmerProds(){
+  const sess=getSession();if(!sess)return;
+  const db=getDB();
+  const prods=db.products.filter(p=>p.gmail===sess.user.email);
+  const wrap=document.getElementById('farmer-prod-wrap');
+  if(!prods.length){
+    wrap.innerHTML=`<div class="empty-state"><span class="es-icon">🌾</span><p>No products yet.<br><span class="es-link" onclick="farmerSection('add')">Add your first product →</span></p></div>`;
+    return;
+  }
+  const maxQ=Math.max(...prods.map(p=>p.quantity),1);
+  wrap.innerHTML=prods.map(p=>{
+    const pct=Math.round(p.quantity/maxQ*100);
+    const bc=p.quantity===0?'b-out':p.quantity<20?'b-low':'b-ok';
+    const bl=p.quantity===0?'Out of Stock':p.quantity<20?'Low Stock':'Active';
+    return`<div class="fp-card">
+      <div class="fp-emo">${emo(p.item)}</div>
+      <div class="fp-info">
+        <div class="fp-name">${p.item}</div>
+        <div class="fp-meta">${p.quantity} kg available</div>
+        <div class="qty-mini"><div class="qty-fill" style="width:${pct}%"></div></div>
+        <span class="badge ${bc}" style="margin-top:6px">${bl}</span>
+      </div>
+      <div class="fp-right">
+        <div class="fp-price">₹${p.price}</div>
+        <div style="font-size:10px;color:var(--muted)">/kg</div>
+        <div class="fp-val">₹${(p.quantity*p.price).toLocaleString()}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ══════════════════════════════════
+   ADMIN DASHBOARD
+══════════════════════════════════ */
+function adminSection(s){
+  ['overview','farmers','users','products'].forEach(id=>{
+    const sec=document.getElementById('a-sec-'+id);
+    sec.style.display=id===s?'block':'none';
+    sec.classList.toggle('active',id===s);
+    const bnMap={overview:'aov',farmers:'afarm',users:'ausers',products:'aprods'};
+    const bn=document.getElementById('bn-'+bnMap[id]);
+    if(bn)bn.classList.toggle('on',id===s);
+  });
+  refreshAdmin();
+  const sa=document.querySelector('#s-admin-dash .scroll-area');
+  if(sa)sa.scrollTop=0;
+}
+function refreshAdmin(){
+  const db=getDB();
+  document.getElementById('a-s1').textContent=db.farmers.length;
+  document.getElementById('a-s2').textContent=db.users.length;
+  document.getElementById('a-s3').textContent=db.products.length;
+  const pend=db.farmers.filter(f=>!f.isapproved).length;
+  document.getElementById('a-s4').textContent=pend;
+  renderAdminPending(db);
+  renderAdminFarmers(db);
+  renderAdminUsers(db);
+  renderAdminProducts(db);
+}
+function renderAdminPending(db){
+  const pend=db.farmers.filter(f=>!f.isapproved);
+  const w=document.getElementById('adm-pending-wrap');
+  if(!pend.length){w.innerHTML=`<div class="empty-state" style="padding:32px 0"><span class="es-icon" style="font-size:36px">✅</span><p>No pending approvals.</p></div>`;return;}
+  w.innerHTML=pend.map(f=>`
+    <div class="adm-card">
+      <div class="adm-card-top">
+        <div><div class="adm-name">🌾 ${f.name}</div><div class="adm-email">${f.email}</div><div class="adm-meta">📍 ${f.place} · 📱 ${f.mobile}</div></div>
+        <button class="approve-btn" onclick="approveFarmer('${f.email}')">✓ Approve</button>
+      </div>
+    </div>`).join('');
+}
+function renderAdminFarmers(db){
+  const w=document.getElementById('adm-farmers-wrap');
+  if(!db.farmers.length){w.innerHTML=`<div class="empty-state"><p>No farmers yet.</p></div>`;return;}
+  w.innerHTML=db.farmers.map(f=>{
+    const pc=db.products.filter(p=>p.gmail===f.email).length;
+    return`<div class="adm-card">
+      <div class="adm-card-top">
+        <div>
+          <div class="adm-name">🌾 ${f.name}</div>
+          <div class="adm-email">${f.email}</div>
+          <div class="adm-meta">📍 ${f.place} · 📦 ${pc} products</div>
+          <span class="badge ${f.isapproved?'b-ok':'b-pend'}" style="margin-top:6px">${f.isapproved?'Approved':'Pending'}</span>
+        </div>
+        ${f.isapproved?`<span class="done-mark">✓ Active</span>`:`<button class="approve-btn" onclick="approveFarmer('${f.email}')">Approve</button>`}
+      </div>
+    </div>`;
+  }).join('');
+}
+function renderAdminUsers(db){
+  const w=document.getElementById('adm-users-wrap');
+  if(!db.users.length){w.innerHTML=`<div class="empty-state"><p>No users yet.</p></div>`;return;}
+  w.innerHTML=db.users.map(u=>`
+    <div class="adm-card">
+      <div class="adm-name">👤 ${u.name}</div>
+      <div class="adm-email">${u.email}</div>
+      <div class="adm-meta">📍 ${u.place} · 📱 ${u.mobile}</div>
+      <span class="badge b-ok" style="margin-top:6px">Active</span>
+    </div>`).join('');
+}
+function renderAdminProducts(db){
+  const w=document.getElementById('adm-products-wrap');
+  if(!db.products.length){w.innerHTML=`<div class="empty-state"><p>No products yet.</p></div>`;return;}
+  w.innerHTML=db.products.map(p=>`
+    <div class="adm-card" style="display:flex;align-items:center;gap:14px">
+      <div style="font-size:28px">${emo(p.item)}</div>
+      <div style="flex:1">
+        <div class="adm-name">${p.item}</div>
+        <div class="adm-email">by ${p.farmer_name}</div>
+        <div class="adm-meta">${p.quantity} kg · ₹${p.price}/kg</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:800;color:var(--amber)">₹${p.price}</div>
+        <div style="font-size:11px;color:var(--green);font-weight:600">₹${(p.quantity*p.price).toLocaleString()}</div>
+      </div>
+    </div>`).join('');
+}
+function approveFarmer(email){
+  const db=getDB();
+  const f=db.farmers.find(x=>x.email===email);
+  if(f){f.isapproved=true;saveDB(db);}
+  refreshAdmin();
+  toast('Farmer approved! ✓','t-green');
+}
+
+/* ══════════════════════════════════
+   MODAL
+══════════════════════════════════ */
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal-bg').forEach(m=>{
+  m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');});
+});
+
+/* ══════════════════════════════════
+   TOAST
+══════════════════════════════════ */
+let tTimer;
+function toast(msg,cls='t-dark'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast '+cls;
+  requestAnimationFrame(()=>t.classList.add('show'));
+  clearTimeout(tTimer);tTimer=setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+/* ══════════════════════════════════
+   INIT
+══════════════════════════════════ */
+initDB();
+initFloaters();
+</script>
+</body>
+</html>
